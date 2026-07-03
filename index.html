@@ -1,0 +1,1163 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import {
+  Home as HomeIcon, LayoutGrid, Trophy, User, Menu, Bell, Award, Briefcase, Users,
+  Settings, ChevronRight, ChevronLeft, Flame, Star, Clock, Leaf, Share2,
+  Check, Lock, Plus, X, Play, Sparkles, TrendingUp, Wallet, Gift, Target,
+  Building2, BrainCircuit, LineChart as LineChartIcon, Stethoscope,
+  Search, Minus, ArrowUpRight, CheckCircle2, Cpu, Palette, Heart,
+  DollarSign, Zap
+} from "lucide-react";
+import {
+  RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer,
+  PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid
+} from "recharts";
+
+/* ---------------------------------- palette ---------------------------------- */
+const NAVY = "#0B2545";
+const NAVY_SOFT = "#5B7391";
+const BG = "#EFF7FC";
+const CARD = "#FFFFFF";
+const BORDER = "#DCEBF3";
+const BLUE = "#2E9FE0";
+const TEAL = "#34D9C4";
+const PURPLE = "#6D5BD0";
+const GREEN = "#2FBE87";
+const AMBER = "#F0A93A";
+const ROSE = "#E8637C";
+const GRADIENT = "linear-gradient(135deg,#6D5BD0 0%,#2E9FE0 55%,#34D9C4 100%)";
+
+const ICONS = { Building2, BrainCircuit, LineChartIcon, Stethoscope, Leaf };
+
+/* ---------------------------------- mock data ---------------------------------- */
+const INITIAL_USER = {
+  name: "Алихан",
+  level: 4,
+  xp: 640,
+  xpToNext: 1000,
+  streak: 6,
+  careerIndex: 75,
+  sphere: "Технологии",
+};
+
+const SKILL_RADAR = [
+  { skill: "Логика", value: 82 },
+  { skill: "Креатив", value: 64 },
+  { skill: "Общение", value: 58 },
+  { skill: "Технологии", value: 90 },
+  { skill: "Экология", value: 47 },
+  { skill: "Бюджет", value: 71 },
+];
+
+const HISTORY = [
+  { m: "Янв", v: 38 }, { m: "Фев", v: 45 }, { m: "Мар", v: 52 },
+  { m: "Апр", v: 58 }, { m: "Май", v: 66 }, { m: "Июн", v: 75 },
+];
+
+const INITIAL_SIMS = [
+  { id: "architect", title: "Архитектор", subtitle: "Реализация Эко-района", category: "Архитектура", level: "Средний", duration: 25, progress: 0, tint: BLUE, icon: "Building2", interactive: true },
+  { id: "ai-dev", title: "AI-Разработчик", subtitle: "Оптимизация модели", category: "IT", level: "Хардкор", duration: 30, progress: 40, tint: PURPLE, icon: "BrainCircuit", interactive: false },
+  { id: "banker", title: "Финансист", subtitle: "Собери инвестпортфель", category: "Финансы", level: "Лёгкий", duration: 15, progress: 100, tint: TEAL, icon: "LineChartIcon", interactive: false },
+  { id: "doctor", title: "Врач", subtitle: "Приёмный покой", category: "Медицина", level: "Средний", duration: 20, progress: 0, tint: ROSE, icon: "Stethoscope", interactive: false },
+  { id: "engineer", title: "Инженер-эколог", subtitle: "Очистные сооружения", category: "Устойчивое развитие", level: "Средний", duration: 20, progress: 0, tint: GREEN, icon: "Leaf", interactive: false },
+];
+
+const BADGES = [
+  { id: 1, title: "Архитектор 95%", date: "12 июн", tint: BLUE },
+  { id: 2, title: "Финансист-стратег", date: "2 июн", tint: TEAL },
+  { id: 3, title: "Стрик 7 дней", date: "сегодня", tint: AMBER },
+];
+
+const PERKS = [
+  { id: 1, title: "Шаблон резюме PDF", desc: "Готовое CV на основе твоих бейджей", cost: 200, unlocked: true },
+  { id: 2, title: "Разбор от ментора 1:1", desc: "20 минут с наставником-практиком", cost: 500, unlocked: true },
+  { id: 3, title: "Доступ к стажировкам", desc: "Открывает вкладку Стажировки", cost: 800, unlocked: false },
+  { id: 4, title: "Сертификат для вуза", desc: "Подтверждение навыков для портфолио", cost: 1200, unlocked: false },
+];
+
+const INITIAL_REMINDERS = [
+  { id: 1, title: "Ежедневный спринт", desc: "Напомнить пройти симуляцию дня", time: "18:00", enabled: true },
+  { id: 2, title: "Не терять стрик", desc: "Если сегодня ещё не заходил", time: "21:30", enabled: true },
+  { id: 3, title: "Итоги недели", desc: "Сводка прогресса по воскресеньям", time: "Вс · 12:00", enabled: false },
+];
+
+const LEADERBOARD = [
+  { rank: 1, name: "Дана А.", score: 1420, you: false },
+  { rank: 2, name: "Тимур К.", score: 1310, you: false },
+  { rank: 3, name: "Алихан (ты)", score: 1180, you: true },
+  { rank: 4, name: "Айгерим С.", score: 990, you: false },
+  { rank: 5, name: "Ержан М.", score: 870, you: false },
+];
+
+const INTERNSHIPS = [
+  { id: 1, company: "DAR Architects", role: "Junior-стажёр архитектурного бюро", minXp: 600 },
+  { id: 2, company: "QazTech Hub", role: "Стажёр AI-команды", minXp: 800 },
+  { id: 3, company: "EcoBuild KZ", role: "Ассистент проекта устойчивого развития", minXp: 1000 },
+];
+
+const SPHERES = [
+  { id: "tech", label: "Технологии", icon: Cpu },
+  { id: "creative", label: "Креатив", icon: Palette },
+  { id: "people", label: "Люди", icon: Users },
+  { id: "nature", label: "Природа", icon: Leaf },
+];
+
+/* ---------------------------------- shared UI ---------------------------------- */
+function Screen({ children }) {
+  return <div style={{ padding: "16px 16px 96px" }}>{children}</div>;
+}
+
+function TopHeader({ user, onBell }) {
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "18px 16px 10px",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{
+          width: 34, height: 34, borderRadius: 10, background: GRADIENT,
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <TrendingUp size={18} color="#fff" strokeWidth={2.5} />
+        </div>
+        <div>
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 15, color: NAVY, lineHeight: 1.1 }}>VectoRise</div>
+          <div style={{ fontSize: 11.5, color: NAVY_SOFT }}>Привет, {user.name} 👋</div>
+        </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{
+          display: "flex", alignItems: "center", gap: 4, background: "#FFF3E0",
+          padding: "5px 9px", borderRadius: 20, fontSize: 12.5, fontWeight: 700, color: "#B5691A",
+        }}>
+          <Flame size={13} fill="#B5691A" /> {user.streak}
+        </div>
+        <button onClick={onBell} style={{
+          width: 32, height: 32, borderRadius: 10, border: `1px solid ${BORDER}`,
+          background: CARD, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+        }}>
+          <Bell size={15} color={NAVY} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function BackBar({ title, onBack, right }) {
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", justifyContent: "space-between",
+      padding: "16px 16px 6px",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <button onClick={onBack} style={{
+          width: 32, height: 32, borderRadius: 10, border: `1px solid ${BORDER}`,
+          background: CARD, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+        }}>
+          <ChevronLeft size={16} color={NAVY} />
+        </button>
+        <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 16, color: NAVY }}>{title}</div>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function Card({ children, style, onClick }) {
+  return (
+    <div onClick={onClick} style={{
+      background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16,
+      padding: 14, cursor: onClick ? "pointer" : "default", ...style,
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function Pill({ children, tint = BLUE, bg }) {
+  return (
+    <span style={{
+      fontSize: 11, fontWeight: 700, color: tint, background: bg || tint + "1A",
+      padding: "3px 8px", borderRadius: 20, whiteSpace: "nowrap",
+    }}>{children}</span>
+  );
+}
+
+function ProgressBar({ value, tint = BLUE, h = 6 }) {
+  return (
+    <div style={{ background: "#E7F1FA", borderRadius: 20, height: h, overflow: "hidden" }}>
+      <div style={{ width: `${value}%`, height: "100%", background: tint, borderRadius: 20, transition: "width .4s ease" }} />
+    </div>
+  );
+}
+
+function SectionTitle({ children, action }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "20px 0 10px" }}>
+      <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 14.5, color: NAVY }}>{children}</div>
+      {action}
+    </div>
+  );
+}
+
+function Toast({ text }) {
+  if (!text) return null;
+  return (
+    <div style={{
+      position: "absolute", bottom: 88, left: 16, right: 16, background: NAVY,
+      color: "#fff", fontSize: 12.5, fontWeight: 600, padding: "10px 14px",
+      borderRadius: 12, textAlign: "center", zIndex: 50, boxShadow: "0 8px 20px rgba(11,37,69,0.25)",
+    }}>{text}</div>
+  );
+}
+
+/* ---------------------------------- onboarding ---------------------------------- */
+function Onboarding({ onDone }) {
+  const [step, setStep] = useState(0);
+  const [sphere, setSphere] = useState(null);
+
+  if (step === 0) {
+    return (
+      <div style={{
+        minHeight: 560, display: "flex", flexDirection: "column", justifyContent: "space-between",
+        background: GRADIENT, borderRadius: 20, padding: 28, color: "#fff", position: "relative", overflow: "hidden",
+      }}>
+        <div style={{ position: "absolute", right: -40, top: -40, width: 180, height: 180, borderRadius: "50%", background: "rgba(255,255,255,0.12)" }} />
+        <div style={{ position: "absolute", left: -30, bottom: 40, width: 120, height: 120, borderRadius: "50%", background: "rgba(255,255,255,0.10)" }} />
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 40 }}>
+            <div style={{ width: 30, height: 30, borderRadius: 9, background: "rgba(255,255,255,0.25)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <TrendingUp size={16} color="#fff" />
+            </div>
+            <span style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 15 }}>VectoRise</span>
+          </div>
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 28, lineHeight: 1.25, marginBottom: 10 }}>
+            Проживи профессию за 15 минут — не выбирай вслепую
+          </div>
+          <div style={{ fontSize: 13.5, opacity: 0.9, lineHeight: 1.6 }}>
+            Микро-симуляции реальных рабочих задач в IT, архитектуре, медицине и других сферах.
+            ИИ-ментор разбирает твой результат и показывает карьерный вектор.
+          </div>
+        </div>
+        <div>
+          <button onClick={() => setStep(1)} style={{
+            width: "100%", padding: "14px 0", borderRadius: 14, border: "none",
+            background: "#fff", color: NAVY, fontWeight: 700, fontSize: 14.5, cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+          }}>
+            Начать карьеру <ArrowUpRight size={16} />
+          </button>
+          <div style={{ fontSize: 11, textAlign: "center", opacity: 0.75, marginTop: 10 }}>
+            Вход через Telegram · 3 клика · без пароля
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 1) {
+    return (
+      <div style={{ padding: "36px 6px" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: BLUE, marginBottom: 8 }}>ШАГ 1 ИЗ 2</div>
+        <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 21, color: NAVY, marginBottom: 6 }}>
+          Что тебе ближе?
+        </div>
+        <div style={{ fontSize: 13, color: NAVY_SOFT, marginBottom: 22 }}>
+          Настроим ленту симуляций под тебя. Можно изменить позже.
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          {SPHERES.map((s) => {
+            const Icon = s.icon;
+            const active = sphere === s.id;
+            return (
+              <button key={s.id} onClick={() => setSphere(s.id)} style={{
+                border: active ? `2px solid ${BLUE}` : `1px solid ${BORDER}`,
+                background: active ? "#EAF6FE" : CARD, borderRadius: 16, padding: "20px 12px",
+                display: "flex", flexDirection: "column", alignItems: "center", gap: 8, cursor: "pointer",
+              }}>
+                <Icon size={22} color={active ? BLUE : NAVY_SOFT} />
+                <span style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <button disabled={!sphere} onClick={() => setStep(2)} style={{
+          width: "100%", marginTop: 28, padding: "14px 0", borderRadius: 14, border: "none",
+          background: sphere ? NAVY : "#C6D5E3", color: "#fff", fontWeight: 700, fontSize: 14.5,
+          cursor: sphere ? "pointer" : "default",
+        }}>
+          Далее
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: "36px 6px", textAlign: "center" }}>
+      <div style={{
+        width: 84, height: 84, margin: "10px auto 22px", borderRadius: 24, background: GRADIENT,
+        display: "flex", alignItems: "center", justifyContent: "center",
+      }}>
+        <CheckCircle2 size={40} color="#fff" />
+      </div>
+      <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 20, color: NAVY, marginBottom: 8 }}>
+        Готово! Вектор задан
+      </div>
+      <div style={{ fontSize: 13, color: NAVY_SOFT, marginBottom: 26, lineHeight: 1.6, padding: "0 10px" }}>
+        Мы подобрали первую симуляцию под направление
+        «{SPHERES.find((s) => s.id === sphere)?.label}». Погнали проверять себя в деле.
+      </div>
+      <button onClick={onDone} style={{
+        width: "100%", padding: "14px 0", borderRadius: 14, border: "none",
+        background: NAVY, color: "#fff", fontWeight: 700, fontSize: 14.5, cursor: "pointer",
+      }}>
+        В приложение
+      </button>
+    </div>
+  );
+}
+
+/* ---------------------------------- home ---------------------------------- */
+function CareerRing({ value }) {
+  const r = 54, c = 2 * Math.PI * r;
+  const off = c - (value / 100) * c;
+  return (
+    <svg width="132" height="132" viewBox="0 0 132 132">
+      <circle cx="66" cy="66" r={r} stroke="#E3F0FA" strokeWidth="12" fill="none" />
+      <defs>
+        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={PURPLE} />
+          <stop offset="55%" stopColor={BLUE} />
+          <stop offset="100%" stopColor={TEAL} />
+        </linearGradient>
+      </defs>
+      <circle cx="66" cy="66" r={r} stroke="url(#ringGrad)" strokeWidth="12" fill="none"
+        strokeDasharray={c} strokeDashoffset={off} strokeLinecap="round"
+        transform="rotate(-90 66 66)" style={{ transition: "stroke-dashoffset .6s ease" }} />
+      <text x="66" y="61" textAnchor="middle" fontSize="24" fontWeight="700" fontFamily="Sora, sans-serif" fill={NAVY}>{value}%</text>
+      <text x="66" y="79" textAnchor="middle" fontSize="9.5" fontWeight="600" fill={NAVY_SOFT}>Карьерный индекс</text>
+    </svg>
+  );
+}
+
+function Home({ user, sims, onOpenSim, goTab }) {
+  const todaySim = sims.find((s) => s.interactive) || sims[0];
+  const Icon = ICONS[todaySim.icon];
+  return (
+    <Screen>
+      <Card style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 16 }}>
+        <div>
+          <div style={{ fontSize: 12, color: NAVY_SOFT, marginBottom: 2 }}>Уровень {user.level} · {user.sphere}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: NAVY, marginBottom: 8 }}>{user.xp} / {user.xpToNext} XP</div>
+          <div style={{ width: 118 }}><ProgressBar value={(user.xp / user.xpToNext) * 100} tint={PURPLE} /></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 10, fontSize: 11.5, color: AMBER, fontWeight: 700 }}>
+            <Flame size={13} fill={AMBER} color={AMBER} /> Стрик {user.streak} дней подряд
+          </div>
+        </div>
+        <CareerRing value={user.careerIndex} />
+      </Card>
+
+      <SectionTitle>Спринт дня</SectionTitle>
+      <Card onClick={() => onOpenSim(todaySim.id)} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{
+          width: 52, height: 52, borderRadius: 14, background: todaySim.tint + "1A",
+          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+        }}>
+          <Icon size={24} color={todaySim.tint} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 14.5, color: NAVY }}>{todaySim.title}</div>
+          <div style={{ fontSize: 12, color: NAVY_SOFT, marginBottom: 4 }}>{todaySim.subtitle}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, color: NAVY_SOFT }}>
+            <Clock size={12} /> {todaySim.duration} мин · {todaySim.level}
+          </div>
+        </div>
+        <ChevronRight size={18} color={NAVY_SOFT} />
+      </Card>
+
+      <SectionTitle action={<button onClick={() => goTab("sims")} style={{ border: "none", background: "none", color: BLUE, fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>Все →</button>}>
+        Твой путь
+      </SectionTitle>
+      <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4 }}>
+        {sims.map((s) => {
+          const SIcon = ICONS[s.icon];
+          return (
+            <div key={s.id} onClick={() => onOpenSim(s.id)} style={{
+              minWidth: 148, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 16,
+              padding: 12, cursor: "pointer", flexShrink: 0,
+            }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10, background: s.tint + "1A",
+                display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 10,
+              }}><SIcon size={17} color={s.tint} /></div>
+              <div style={{ fontWeight: 700, fontSize: 12.5, color: NAVY, marginBottom: 2 }}>{s.title}</div>
+              <div style={{ fontSize: 10.5, color: NAVY_SOFT, marginBottom: 8 }}>{s.category}</div>
+              <ProgressBar value={s.progress} tint={s.tint} h={4} />
+            </div>
+          );
+        })}
+      </div>
+
+      <SectionTitle>Динамика роста</SectionTitle>
+      <Card style={{ height: 150 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={HISTORY} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
+            <CartesianGrid stroke="#EEF5FB" vertical={false} />
+            <XAxis dataKey="m" tick={{ fontSize: 10.5, fill: NAVY_SOFT }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 10.5, fill: NAVY_SOFT }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ fontSize: 11.5, borderRadius: 10, border: `1px solid ${BORDER}` }} />
+            <Line type="monotone" dataKey="v" stroke={BLUE} strokeWidth={2.5} dot={{ r: 3, fill: BLUE }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </Card>
+    </Screen>
+  );
+}
+
+/* ---------------------------------- simulations catalog ---------------------------------- */
+function SimsCatalog({ sims, onOpenSim }) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("Все");
+  const cats = ["Все", ...Array.from(new Set(sims.map((s) => s.category)))];
+  const filtered = sims.filter((s) =>
+    (filter === "Все" || s.category === filter) &&
+    s.title.toLowerCase().includes(query.toLowerCase())
+  );
+  return (
+    <Screen>
+      <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 19, color: NAVY, margin: "6px 0 14px" }}>Симуляции</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "9px 12px", marginBottom: 12 }}>
+        <Search size={15} color={NAVY_SOFT} />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти профессию"
+          style={{ border: "none", outline: "none", fontSize: 13, width: "100%", background: "transparent", color: NAVY }} />
+      </div>
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 6 }}>
+        {cats.map((c) => (
+          <button key={c} onClick={() => setFilter(c)} style={{
+            flexShrink: 0, padding: "7px 13px", borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: "pointer",
+            border: filter === c ? "none" : `1px solid ${BORDER}`,
+            background: filter === c ? NAVY : CARD, color: filter === c ? "#fff" : NAVY_SOFT,
+          }}>{c}</button>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+        {filtered.map((s) => {
+          const SIcon = ICONS[s.icon];
+          return (
+            <Card key={s.id} onClick={() => onOpenSim(s.id)} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 48, height: 48, borderRadius: 13, background: s.tint + "1A", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <SIcon size={22} color={s.tint} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                  <span style={{ fontWeight: 700, fontSize: 14, color: NAVY }}>{s.title}</span>
+                  {s.progress === 100 && <CheckCircle2 size={14} color={GREEN} />}
+                </div>
+                <div style={{ fontSize: 11.5, color: NAVY_SOFT, marginBottom: 6 }}>{s.subtitle}</div>
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <Pill tint={s.tint}>{s.level}</Pill>
+                  <span style={{ fontSize: 11, color: NAVY_SOFT, display: "flex", alignItems: "center", gap: 3 }}>
+                    <Clock size={11} /> {s.duration} мин
+                  </span>
+                </div>
+              </div>
+              <ChevronRight size={17} color={NAVY_SOFT} />
+            </Card>
+          );
+        })}
+      </div>
+    </Screen>
+  );
+}
+
+/* ---------------------------------- simulation detail ---------------------------------- */
+function SimDetail({ sim, onBack, onStart }) {
+  const SIcon = ICONS[sim.icon];
+  return (
+    <div>
+      <BackBar title={sim.title} onBack={onBack} />
+      <Screen>
+        <Card style={{ padding: 18, marginBottom: 14 }}>
+          <div style={{ width: 56, height: 56, borderRadius: 16, background: sim.tint + "1A", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
+            <SIcon size={26} color={sim.tint} />
+          </div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: NAVY, marginBottom: 4 }}>{sim.subtitle}</div>
+          <div style={{ fontSize: 12.5, color: NAVY_SOFT, lineHeight: 1.6, marginBottom: 14 }}>
+            Ты — {sim.title.toLowerCase()} на 15–25 минут. Прими реальные рабочие решения:
+            бюджет, ограничения, компромиссы. ИИ-ментор разберёт результат и покажет,
+            куда тебя приближает этот опыт.
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Pill tint={sim.tint}>{sim.category}</Pill>
+            <Pill tint={NAVY_SOFT} bg="#EEF3F8">{sim.level}</Pill>
+            <Pill tint={NAVY_SOFT} bg="#EEF3F8"><Clock size={10} style={{ verticalAlign: -1 }} /> {sim.duration} мин</Pill>
+          </div>
+        </Card>
+
+        <SectionTitle>Что оценивает ИИ-ментор</SectionTitle>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {["Логика принятия решений", "Работа с ограниченным бюджетом", "Баланс скорости и качества"].map((t, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: NAVY }}>
+              <div style={{ width: 22, height: 22, borderRadius: 7, background: "#EAF6FE", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <Check size={12} color={BLUE} />
+              </div>
+              {t}
+            </div>
+          ))}
+        </div>
+
+        {sim.progress === 100 && (
+          <Card style={{ marginTop: 16, background: "#EAFBF3", border: "1px solid #C9F0DE" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 700, color: "#1D8A5B" }}>
+              <Award size={16} /> Уже пройдено на 95% — бейдж получен
+            </div>
+          </Card>
+        )}
+
+        <button onClick={() => onStart(sim.id)} style={{
+          width: "100%", marginTop: 20, padding: "15px 0", borderRadius: 14, border: "none",
+          background: sim.interactive ? GRADIENT : NAVY, color: "#fff", fontWeight: 700, fontSize: 14.5,
+          cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+        }}>
+          <Play size={16} fill="#fff" /> {sim.progress > 0 ? "Пройти снова" : "Начать симуляцию"}
+        </button>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- simulation runner (interactive architect demo) ---------------------------------- */
+const TOOLS = [
+  { id: "house", label: "Жильё", cost: 80, eco: 0, color: BLUE },
+  { id: "park", label: "Парк", cost: 40, eco: 15, color: GREEN },
+  { id: "office", label: "Офис", cost: 100, eco: -5, color: PURPLE },
+];
+
+function SimRunner({ sim, onFinish, onBack }) {
+  const [seconds, setSeconds] = useState(60);
+  const [budget, setBudget] = useState(500);
+  const [eco, setEco] = useState(20);
+  const [tool, setTool] = useState("house");
+  const [grid, setGrid] = useState(Array(9).fill(null));
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    timerRef.current = setInterval(() => {
+      setSeconds((s) => {
+        if (s <= 1) { clearInterval(timerRef.current); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (seconds === 0) finish();
+    // eslint-disable-next-line
+  }, [seconds]);
+
+  const place = (i) => {
+    if (grid[i] || seconds === 0) return;
+    const t = TOOLS.find((x) => x.id === tool);
+    if (t.cost > budget) return;
+    const next = [...grid]; next[i] = tool; setGrid(next);
+    setBudget((b) => b - t.cost);
+    setEco((e) => Math.max(0, Math.min(100, e + t.eco)));
+  };
+
+  const finish = () => {
+    clearInterval(timerRef.current);
+    const built = grid.filter(Boolean).length;
+    onFinish({ eco, budgetLeft: budget, built, parks: grid.filter((g) => g === "park").length });
+  };
+
+  return (
+    <div>
+      <BackBar title="Симуляция: Архитектор" onBack={onBack} />
+      <Screen>
+        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+          <Card style={{ flex: 1, textAlign: "center", padding: 10 }}>
+            <div style={{ fontSize: 10.5, color: NAVY_SOFT }}>Таймер</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: seconds < 10 ? ROSE : NAVY }}>0:{String(seconds).padStart(2, "0")}</div>
+          </Card>
+          <Card style={{ flex: 1, textAlign: "center", padding: 10 }}>
+            <div style={{ fontSize: 10.5, color: NAVY_SOFT }}>Бюджет</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: NAVY }}>${budget}</div>
+          </Card>
+          <Card style={{ flex: 1, textAlign: "center", padding: 10 }}>
+            <div style={{ fontSize: 10.5, color: NAVY_SOFT }}>Эко-след</div>
+            <div style={{ fontWeight: 700, fontSize: 16, color: GREEN }}>{eco}%</div>
+          </Card>
+        </div>
+
+        <div style={{ fontSize: 12, color: NAVY_SOFT, marginBottom: 8 }}>Инструментарий — выбери и разместите на карте района</div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+          {TOOLS.map((t) => (
+            <button key={t.id} onClick={() => setTool(t.id)} style={{
+              flex: 1, padding: "10px 6px", borderRadius: 12, cursor: "pointer",
+              border: tool === t.id ? `2px solid ${t.color}` : `1px solid ${BORDER}`,
+              background: tool === t.id ? t.color + "14" : CARD,
+            }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: NAVY }}>{t.label}</div>
+              <div style={{ fontSize: 10.5, color: NAVY_SOFT }}>${t.cost}</div>
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, background: "#E7F1FA", padding: 8, borderRadius: 16 }}>
+          {grid.map((cell, i) => {
+            const t = TOOLS.find((x) => x.id === cell);
+            return (
+              <div key={i} onClick={() => place(i)} style={{
+                aspectRatio: "1", borderRadius: 10, background: t ? t.color + "26" : "#fff",
+                border: `1px dashed ${t ? t.color : "#C7DCEE"}`, display: "flex", alignItems: "center",
+                justifyContent: "center", cursor: seconds > 0 ? "pointer" : "default",
+              }}>
+                {t && <div style={{ width: 14, height: 14, borderRadius: 4, background: t.color }} />}
+              </div>
+            );
+          })}
+        </div>
+
+        <button onClick={finish} style={{
+          width: "100%", marginTop: 18, padding: "14px 0", borderRadius: 14, border: "none",
+          background: NAVY, color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer",
+        }}>
+          Завершить и получить разбор
+        </button>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- AI mentor report ---------------------------------- */
+function SimReport({ sim, result, onDone, onToast }) {
+  const data = [
+    { name: "Планирование", value: 40, color: BLUE },
+    { name: "Бюджет", value: 30, color: PURPLE },
+    { name: "Экология", value: 30, color: GREEN },
+  ];
+  const ecoText = result.parks >= 2
+    ? "Ты сделал ставку на экологичность — район получился «зелёным», но чуть менее плотным по офисам."
+    : "Ты сфокусировался на плотной застройке — хороший бюджетный контроль, но подумай про баланс с зонами отдыха.";
+  return (
+    <div>
+      <BackBar title="Отчёт ИИ-ментора" onBack={onDone} />
+      <Screen>
+        <Card style={{ background: GRADIENT, border: "none", padding: 20, color: "#fff", marginBottom: 16 }}>
+          <div style={{ fontSize: 12, opacity: 0.85, marginBottom: 4 }}>Результат симуляции</div>
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 22, marginBottom: 10 }}>{sim.title} · 87 / 100</div>
+          <div style={{ display: "flex", gap: 16 }}>
+            <div><div style={{ fontSize: 18, fontWeight: 700 }}>{result.built}</div><div style={{ fontSize: 10.5, opacity: 0.85 }}>объектов</div></div>
+            <div><div style={{ fontSize: 18, fontWeight: 700 }}>${result.budgetLeft}</div><div style={{ fontSize: 10.5, opacity: 0.85 }}>бюджет остался</div></div>
+            <div><div style={{ fontSize: 18, fontWeight: 700 }}>{result.eco}%</div><div style={{ fontSize: 10.5, opacity: 0.85 }}>эко-индекс</div></div>
+          </div>
+        </Card>
+
+        <SectionTitle>Разбор полётов</SectionTitle>
+        <Card style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 13, color: NAVY, lineHeight: 1.6 }}>{ecoText}</div>
+        </Card>
+
+        <SectionTitle>Куда в решение вложился фокус</SectionTitle>
+        <Card style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ width: 110, height: 110, flexShrink: 0 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={data} dataKey="value" innerRadius={30} outerRadius={50} paddingAngle={3}>
+                  {data.map((d, i) => <Cell key={i} fill={d.color} />)}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {data.map((d) => (
+              <div key={d.name} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: NAVY }}>
+                <div style={{ width: 8, height: 8, borderRadius: 2, background: d.color }} /> {d.name} · {d.value}%
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <SectionTitle>Карьерный вектор</SectionTitle>
+        <Card style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Target size={20} color={BLUE} />
+          <div style={{ fontSize: 12.5, color: NAVY, lineHeight: 1.5 }}>
+            Этот результат приближает тебя к профилю <b>«Городское планирование»</b> — на 8% выше среднего по платформе.
+          </div>
+        </Card>
+
+        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+          <button onClick={() => onToast("Сертификат скопирован в Skill-Wallet")} style={{
+            flex: 1, padding: "13px 0", borderRadius: 14, border: `1px solid ${BORDER}`,
+            background: CARD, color: NAVY, fontWeight: 700, fontSize: 13, cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+          }}><Share2 size={15} /> Поделиться</button>
+          <button onClick={onDone} style={{
+            flex: 1, padding: "13px 0", borderRadius: 14, border: "none",
+            background: NAVY, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer",
+          }}>Готово · +120 XP</button>
+        </div>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- rating ---------------------------------- */
+function Rating() {
+  return (
+    <Screen>
+      <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 19, color: NAVY, margin: "6px 0 4px" }}>Рейтинг недели</div>
+      <div style={{ fontSize: 12.5, color: NAVY_SOFT, marginBottom: 16 }}>Лучший проектировщик недели среди всех пользователей</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {LEADERBOARD.map((u) => (
+          <Card key={u.rank} style={{
+            display: "flex", alignItems: "center", gap: 12,
+            background: u.you ? "#EAF6FE" : CARD, border: u.you ? `1px solid ${BLUE}` : `1px solid ${BORDER}`,
+          }}>
+            <div style={{
+              width: 26, height: 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 12, fontWeight: 700, color: u.rank <= 3 ? "#fff" : NAVY_SOFT,
+              background: u.rank === 1 ? AMBER : u.rank === 2 ? "#B9C4D0" : u.rank === 3 ? "#C98A57" : "#EEF3F8",
+            }}>{u.rank}</div>
+            <div style={{
+              width: 34, height: 34, borderRadius: "50%", background: u.you ? GRADIENT : "#DCEBF3",
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12.5, fontWeight: 700, color: u.you ? "#fff" : NAVY_SOFT,
+            }}>{u.name[0]}</div>
+            <div style={{ flex: 1, fontSize: 13, fontWeight: u.you ? 700 : 600, color: NAVY }}>{u.name}</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{u.score}</div>
+          </Card>
+        ))}
+      </div>
+      <Card style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 10, background: "#FFF7EA", border: "1px solid #F5E1B8" }}>
+        <Users size={18} color="#B5691A" />
+        <div style={{ fontSize: 12, color: "#8A5817", lineHeight: 1.5 }}>
+          Пригласи друга на дуэль «на скорость» — кто быстрее решит кейс архитектора.
+        </div>
+      </Card>
+    </Screen>
+  );
+}
+
+/* ---------------------------------- profile ---------------------------------- */
+function Profile({ user, goDetail }) {
+  return (
+    <Screen>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "6px 0 18px" }}>
+        <div style={{
+          width: 58, height: 58, borderRadius: "50%", background: GRADIENT,
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 700, color: "#fff",
+        }}>{user.name[0]}</div>
+        <div>
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 17, color: NAVY }}>{user.name}</div>
+          <div style={{ fontSize: 12, color: NAVY_SOFT }}>Уровень {user.level} · {user.sphere}</div>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 6 }}>
+        <Card style={{ textAlign: "center" }}>
+          <div style={{ fontSize: 20, fontWeight: 700, color: NAVY }}>{user.careerIndex}%</div>
+          <div style={{ fontSize: 11, color: NAVY_SOFT }}>Карьерный индекс</div>
+        </Card>
+        <Card style={{ textAlign: "center" }}>
+          <div style={{ fontSize: 20, fontWeight: 700, color: NAVY }}>{BADGES.length}</div>
+          <div style={{ fontSize: 11, color: NAVY_SOFT }}>Бейджей получено</div>
+        </Card>
+      </div>
+
+      <SectionTitle>Профиль навыков</SectionTitle>
+      <Card style={{ height: 210 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <RadarChart data={SKILL_RADAR} outerRadius="72%">
+            <PolarGrid stroke="#E1EEF8" />
+            <PolarAngleAxis dataKey="skill" tick={{ fontSize: 10, fill: NAVY_SOFT }} />
+            <Radar dataKey="value" stroke={BLUE} fill={BLUE} fillOpacity={0.28} strokeWidth={2} />
+          </RadarChart>
+        </ResponsiveContainer>
+      </Card>
+
+      <SectionTitle action={<button onClick={() => goDetail("wallet")} style={{ border: "none", background: "none", color: BLUE, fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>Все →</button>}>
+        Последние бейджи
+      </SectionTitle>
+      <div style={{ display: "flex", gap: 10 }}>
+        {BADGES.map((b) => (
+          <div key={b.id} style={{ flex: 1, textAlign: "center" }}>
+            <div style={{
+              width: 52, height: 52, borderRadius: 16, background: b.tint + "1A", margin: "0 auto 6px",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}><Award size={22} color={b.tint} /></div>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: NAVY, lineHeight: 1.3 }}>{b.title}</div>
+          </div>
+        ))}
+      </div>
+
+      <SectionTitle>Разделы</SectionTitle>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {[
+          { id: "reminders", icon: Bell, label: "Напоминалки", sub: "2 активных" },
+          { id: "xp", icon: Zap, label: "XP и плюшки", sub: `${user.xp} XP · уровень ${user.level}` },
+          { id: "wallet", icon: Wallet, label: "Skill-Wallet", sub: `${BADGES.length} сертификата` },
+          { id: "bridge", icon: Briefcase, label: "Стажировки", sub: "1 доступна" },
+          { id: "invite", icon: Users, label: "Пригласить друга", sub: "Дуэль на скорость" },
+          { id: "settings", icon: Settings, label: "Настройки", sub: "Данные и приватность" },
+        ].map((r) => (
+          <Card key={r.id} onClick={() => goDetail(r.id)} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: "#EAF6FE", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <r.icon size={17} color={BLUE} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{r.label}</div>
+              <div style={{ fontSize: 11, color: NAVY_SOFT }}>{r.sub}</div>
+            </div>
+            <ChevronRight size={16} color={NAVY_SOFT} />
+          </Card>
+        ))}
+      </div>
+    </Screen>
+  );
+}
+
+/* ---------------------------------- reminders ---------------------------------- */
+function Reminders({ items, setItems, onBack, onToast }) {
+  const toggle = (id) => {
+    setItems(items.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
+    onToast("Напоминание обновлено");
+  };
+  return (
+    <div>
+      <BackBar title="Напоминалки" onBack={onBack} />
+      <Screen>
+        <div style={{ fontSize: 12.5, color: NAVY_SOFT, marginBottom: 14 }}>
+          Мягкие пуши, которые помогают не терять стрик и ритм обучения.
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {items.map((r) => (
+            <Card key={r.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: "#EAF6FE", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Bell size={16} color={BLUE} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{r.title}</div>
+                <div style={{ fontSize: 11, color: NAVY_SOFT }}>{r.desc} · {r.time}</div>
+              </div>
+              <button onClick={() => toggle(r.id)} style={{
+                width: 40, height: 24, borderRadius: 20, border: "none", cursor: "pointer",
+                background: r.enabled ? GREEN : "#DCE6EF", position: "relative", flexShrink: 0,
+              }}>
+                <div style={{
+                  width: 18, height: 18, borderRadius: "50%", background: "#fff", position: "absolute",
+                  top: 3, left: r.enabled ? 19 : 3, transition: "left .2s ease",
+                }} />
+              </button>
+            </Card>
+          ))}
+        </div>
+        <button onClick={() => onToast("Новое напоминание можно настроить здесь")} style={{
+          width: "100%", marginTop: 14, padding: "13px 0", borderRadius: 14, border: `1px dashed ${BORDER}`,
+          background: "transparent", color: BLUE, fontWeight: 700, fontSize: 13, cursor: "pointer",
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+        }}><Plus size={15} /> Добавить напоминание</button>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- XP & perks ---------------------------------- */
+function XpPerks({ user, onBack, onToast }) {
+  const pct = (user.xp / user.xpToNext) * 100;
+  const week = [1, 1, 1, 1, 1, 1, 0];
+  const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+  return (
+    <div>
+      <BackBar title="XP и плюшки" onBack={onBack} />
+      <Screen>
+        <Card style={{ background: GRADIENT, border: "none", color: "#fff", padding: 18, marginBottom: 16 }}>
+          <div style={{ fontSize: 12, opacity: 0.85 }}>Уровень {user.level}</div>
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 22, marginBottom: 10 }}>{user.xp} XP</div>
+          <div style={{ background: "rgba(255,255,255,0.3)", borderRadius: 20, height: 8, overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", background: "#fff", borderRadius: 20 }} />
+          </div>
+          <div style={{ fontSize: 11, opacity: 0.85, marginTop: 6 }}>Ещё {user.xpToNext - user.xp} XP до уровня {user.level + 1}</div>
+        </Card>
+
+        <SectionTitle>Стрик недели</SectionTitle>
+        <Card style={{ display: "flex", justifyContent: "space-between" }}>
+          {days.map((d, i) => (
+            <div key={d} style={{ textAlign: "center" }}>
+              <div style={{
+                width: 26, height: 26, borderRadius: "50%", margin: "0 auto 6px",
+                background: week[i] ? "#FFF3E0" : "#EEF3F8", display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                {week[i] ? <Flame size={13} color="#B5691A" fill="#B5691A" /> : <Minus size={11} color="#B9C4D0" />}
+              </div>
+              <div style={{ fontSize: 10, color: NAVY_SOFT }}>{d}</div>
+            </div>
+          ))}
+        </Card>
+
+        <SectionTitle>Плюшки за XP</SectionTitle>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {PERKS.map((p) => (
+            <Card key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, opacity: p.unlocked ? 1 : 0.75 }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                background: p.unlocked ? "#EAFBF3" : "#EEF3F8", display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                {p.unlocked ? <Gift size={16} color={GREEN} /> : <Lock size={15} color={NAVY_SOFT} />}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{p.title}</div>
+                <div style={{ fontSize: 11, color: NAVY_SOFT }}>{p.desc}</div>
+              </div>
+              <button onClick={() => onToast(p.unlocked ? "Плюшка активирована" : `Нужно ещё ${p.cost - user.xp > 0 ? p.cost - user.xp : 0} XP`)} style={{
+                border: "none", borderRadius: 10, padding: "7px 10px", fontSize: 11.5, fontWeight: 700, cursor: "pointer",
+                background: p.unlocked ? NAVY : "#EEF3F8", color: p.unlocked ? "#fff" : NAVY_SOFT,
+              }}>{p.unlocked ? "Забрать" : `${p.cost} XP`}</button>
+            </Card>
+          ))}
+        </div>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- skill wallet ---------------------------------- */
+function SkillWallet({ onBack, onToast }) {
+  return (
+    <div>
+      <BackBar title="Skill-Wallet" onBack={onBack} />
+      <Screen>
+        <div style={{ fontSize: 12.5, color: NAVY_SOFT, marginBottom: 14 }}>
+          Все бейджи и сертификаты в одном месте. Экспортируй в PDF для настоящего резюме.
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {BADGES.map((b) => (
+            <Card key={b.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 13, background: b.tint + "1A", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Award size={20} color={b.tint} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: NAVY }}>{b.title}</div>
+                <div style={{ fontSize: 11, color: NAVY_SOFT }}>Получен {b.date}</div>
+              </div>
+              <button onClick={() => onToast("Сертификат экспортирован в PDF")} style={{
+                border: `1px solid ${BORDER}`, background: CARD, borderRadius: 10, padding: "7px 9px", cursor: "pointer",
+              }}><Share2 size={14} color={NAVY} /></button>
+            </Card>
+          ))}
+        </div>
+        <button onClick={() => onToast("Резюме собрано на основе твоих бейджей")} style={{
+          width: "100%", marginTop: 16, padding: "13px 0", borderRadius: 14, border: "none",
+          background: NAVY, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer",
+        }}>Собрать резюме PDF</button>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- career bridge ---------------------------------- */
+function CareerBridge({ user, onBack, onToast }) {
+  return (
+    <div>
+      <BackBar title="Стажировки" onBack={onBack} />
+      <Screen>
+        <div style={{ fontSize: 12.5, color: NAVY_SOFT, marginBottom: 14 }}>
+          Лучшие пользователи получают доступ к реальным стажировкам от компаний-партнёров.
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {INTERNSHIPS.map((it) => {
+            const unlocked = user.xp >= it.minXp;
+            return (
+              <Card key={it.id} style={{ display: "flex", alignItems: "center", gap: 12, opacity: unlocked ? 1 : 0.7 }}>
+                <div style={{
+                  width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+                  background: unlocked ? "#EAF6FE" : "#EEF3F8", display: "flex", alignItems: "center", justifyContent: "center",
+                }}>{unlocked ? <Briefcase size={17} color={BLUE} /> : <Lock size={16} color={NAVY_SOFT} />}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{it.company}</div>
+                  <div style={{ fontSize: 11, color: NAVY_SOFT }}>{it.role}</div>
+                  {!unlocked && <div style={{ fontSize: 10.5, color: AMBER, marginTop: 2 }}>Открыть на {it.minXp} XP</div>}
+                </div>
+                <button disabled={!unlocked} onClick={() => onToast("Заявка отправлена партнёру")} style={{
+                  border: "none", borderRadius: 10, padding: "7px 10px", fontSize: 11.5, fontWeight: 700,
+                  cursor: unlocked ? "pointer" : "default",
+                  background: unlocked ? NAVY : "#EEF3F8", color: unlocked ? "#fff" : NAVY_SOFT,
+                }}>Откликнуться</button>
+              </Card>
+            );
+          })}
+        </div>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- invite ---------------------------------- */
+function Invite({ onBack, onToast }) {
+  return (
+    <div>
+      <BackBar title="Пригласить друга" onBack={onBack} />
+      <Screen>
+        <Card style={{ background: GRADIENT, border: "none", color: "#fff", textAlign: "center", padding: 24 }}>
+          <Users size={30} style={{ marginBottom: 10 }} />
+          <div style={{ fontFamily: "Sora, sans-serif", fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Дуэль на скорость</div>
+          <div style={{ fontSize: 12.5, opacity: 0.9, lineHeight: 1.6 }}>
+            Пригласи друга пройти ту же симуляцию — кто быстрее и точнее решит кейс, получает бонус XP.
+          </div>
+        </Card>
+        <button onClick={() => onToast("Ссылка на приглашение скопирована")} style={{
+          width: "100%", marginTop: 16, padding: "14px 0", borderRadius: 14, border: "none",
+          background: NAVY, color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer",
+        }}>Скопировать ссылку-приглашение</button>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- settings ---------------------------------- */
+function SettingsScreen({ onBack }) {
+  const rows = [
+    { label: "Уведомления", val: "Включены" },
+    { label: "Язык интерфейса", val: "Русский" },
+    { label: "Защита данных", val: "Соответствует GDPR/COPPA" },
+    { label: "Связанный аккаунт", val: "Telegram" },
+  ];
+  return (
+    <div>
+      <BackBar title="Настройки" onBack={onBack} />
+      <Screen>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {rows.map((r) => (
+            <Card key={r.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: NAVY, fontWeight: 600 }}>{r.label}</span>
+              <span style={{ fontSize: 12, color: NAVY_SOFT }}>{r.val}</span>
+            </Card>
+          ))}
+        </div>
+        <div style={{ fontSize: 11, color: NAVY_SOFT, marginTop: 16, lineHeight: 1.6 }}>
+          Данные несовершеннолетних пользователей обрабатываются с согласия
+          родителя/опекуна и не передаются третьим лицам без явного согласия.
+        </div>
+      </Screen>
+    </div>
+  );
+}
+
+/* ---------------------------------- bottom nav ---------------------------------- */
+function BottomNav({ tab, setTab }) {
+  const items = [
+    { id: "home", icon: HomeIcon, label: "Главная" },
+    { id: "sims", icon: LayoutGrid, label: "Симуляции" },
+    { id: "rating", icon: Trophy, label: "Рейтинг" },
+    { id: "profile", icon: User, label: "Я" },
+  ];
+  return (
+    <div style={{
+      position: "absolute", bottom: 0, left: 0, right: 0, background: CARD,
+      borderTop: `1px solid ${BORDER}`, display: "flex", padding: "8px 6px 12px", borderRadius: "0 0 24px 24px",
+    }}>
+      {items.map((it) => {
+        const active = tab === it.id;
+        return (
+          <button key={it.id} onClick={() => setTab(it.id)} style={{
+            flex: 1, border: "none", background: "none", cursor: "pointer",
+            display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "4px 0",
+          }}>
+            <it.icon size={19} color={active ? BLUE : NAVY_SOFT} strokeWidth={active ? 2.4 : 2} />
+            <span style={{ fontSize: 10, fontWeight: active ? 700 : 600, color: active ? BLUE : NAVY_SOFT }}>{it.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------------------------------- root app ---------------------------------- */
+export default function App() {
+  const [onboarded, setOnboarded] = useState(false);
+  const [tab, setTab] = useState("home");
+  const [detail, setDetail] = useState(null); // {type, id}
+  const [sims, setSims] = useState(INITIAL_SIMS);
+  const [user, setUser] = useState(INITIAL_USER);
+  const [reminders, setReminders] = useState(INITIAL_REMINDERS);
+  const [toast, setToast] = useState("");
+  const [runResult, setRunResult] = useState(null);
+
+  const showToast = (t) => {
+    setToast(t);
+    clearTimeout(showToast._id);
+    showToast._id = setTimeout(() => setToast(""), 2200);
+  };
+
+  const openSim = (id) => setDetail({ type: "sim", id });
+  const startSim = (id) => {
+    const sim = sims.find((s) => s.id === id);
+    if (sim.interactive) setDetail({ type: "run", id });
+    else {
+      setSims(sims.map((s) => (s.id === id ? { ...s, progress: 100 } : s)));
+      setDetail({ type: "report", id, result: { eco: 62, budgetLeft: 140, built: 6, parks: 2 } });
+    }
+  };
+  const finishRun = (result) => {
+    setSims(sims.map((s) => (s.id === detail.id ? { ...s, progress: 100 } : s)));
+    setDetail({ type: "report", id: detail.id, result });
+  };
+  const finishReport = () => {
+    setUser((u) => ({ ...u, xp: Math.min(u.xpToNext, u.xp + 120) }));
+    setDetail(null);
+    setTab("sims");
+    showToast("+120 XP получено");
+  };
+
+  const currentSim = detail && (detail.type === "sim" || detail.type === "run" || detail.type === "report")
+    ? sims.find((s) => s.id === detail.id) : null;
+
+  const fontImport = `@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');`;
+
+  let content = null;
+  if (!onboarded) {
+    content = <div style={{ padding: 14 }}><Onboarding onDone={() => setOnboarded(true)} /></div>;
+  } else if (detail?.type === "sim") {
+    content = <SimDetail sim={currentSim} onBack={() => setDetail(null)} onStart={startSim} />;
+  } else if (detail?.type === "run") {
+    content = <SimRunner sim={currentSim} onBack={() => setDetail(null)} onFinish={finishRun} />;
+  } else if (detail?.type === "report") {
+    content = <SimReport sim={currentSim} result={detail.result} onDone={finishReport} onToast={showToast} />;
+  } else if (detail?.type === "reminders") {
+    content = <Reminders items={reminders} setItems={setReminders} onBack={() => setDetail(null)} onToast={showToast} />;
+  } else if (detail?.type === "xp") {
+    content = <XpPerks user={user} onBack={() => setDetail(null)} onToast={showToast} />;
+  } else if (detail?.type === "wallet") {
+    content = <SkillWallet onBack={() => setDetail(null)} onToast={showToast} />;
+  } else if (detail?.type === "bridge") {
+    content = <CareerBridge user={user} onBack={() => setDetail(null)} onToast={showToast} />;
+  } else if (detail?.type === "invite") {
+    content = <Invite onBack={() => setDetail(null)} onToast={showToast} />;
+  } else if (detail?.type === "settings") {
+    content = <SettingsScreen onBack={() => setDetail(null)} />;
+  } else {
+    content = (
+      <>
+        <TopHeader user={user} onBell={() => setDetail({ type: "reminders" })} />
+        {tab === "home" && <Home user={user} sims={sims} onOpenSim={openSim} goTab={setTab} />}
+        {tab === "sims" && <SimsCatalog sims={sims} onOpenSim={openSim} />}
+        {tab === "rating" && <Rating />}
+        {tab === "profile" && <Profile user={user} goDetail={(t) => setDetail({ type: t })} />}
+        <BottomNav tab={tab} setTab={setTab} />
+      </>
+    );
+  }
+
+  return (
+    <div style={{ display: "flex", justifyContent: "center", background: "transparent" }}>
+      <style>{fontImport}</style>
+      <div style={{
+        width: 380, maxWidth: "100%", minHeight: 640, background: BG, borderRadius: 28,
+        position: "relative", overflow: "hidden", fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
+        boxShadow: "0 1px 0 rgba(11,37,69,0.04)", border: `1px solid ${BORDER}`,
+      }}>
+        {content}
+        <Toast text={toast} />
+      </div>
+    </div>
+  );
+}
